@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+report.html
+decisions.json
+webots/worlds/sensor_trust_complete_apartment.wbt
+
+webots/.cache/

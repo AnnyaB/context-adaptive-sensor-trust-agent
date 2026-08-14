@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Dim light, transparent storage box — force wins",
+    "context": {"material": "transparent", "lighting": 0.16},
+    "sensors": {
+      "force": {
+        "stream": [0.86, 0.88, 0.87, 0.89, 0.88],
+        "history": [
+          {"material": "transparent", "lighting": 0.18, "correct": true},
+          {"material": "transparent", "lighting": 0.22, "correct": true},
+          {"material": "transparent", "lighting": 0.14, "correct": true},
+          {"material": "transparent", "lighting": 0.19, "correct": true},
+          {"material": "transparent", "lighting": 0.35, "correct": true},
+          {"material": "opaque", "lighting": 0.20, "correct": false}
+        ]
+      },
+      "vision": {
+        "stream": [0.24, 0.31, 0.18, 0.33, 0.22],
+        "history": [
+          {"material": "transparent", "lighting": 0.20, "correct": false},
+          {"material": "transparent", "lighting": 0.17, "correct": false},
+          {"material": "transparent", "lighting": 0.28, "correct": false},
+          {"material": "transparent", "lighting": 0.15, "correct": false},
+          {"material": "opaque", "lighting": 0.80, "correct": true},
+          {"material": "opaque", "lighting": 0.72, "correct": true}
+        ]
+      }
+    }
+  },
+  {
+    "name": "Bright light, opaque ceramic jar — vision wins",
+    "context": {"material": "opaque", "lighting": 0.91},
+    "sensors": {
+      "force": {
+        "stream": [0.91, 0.56, 0.88, 0.53, 0.79],
+        "history": [
+          {"material": "opaque", "lighting": 0.88, "correct": false},
+          {"material": "opaque", "lighting": 0.94, "correct": false},
+          {"material": "opaque", "lighting": 0.83, "correct": false},
+          {"material": "opaque", "lighting": 0.90, "correct": true},
+          {"material": "transparent", "lighting": 0.18, "correct": true},
+          {"material": "transparent", "lighting": 0.22, "correct": true}
+        ]
+      },
+      "vision": {
+        "stream": [0.12, 0.10, 0.14, 0.11, 0.13],
+        "history": [
+          {"material": "opaque", "lighting": 0.90, "correct": true},
+          {"material": "opaque", "lighting": 0.87, "correct": true},
+          {"material": "opaque", "lighting": 0.95, "correct": true},
+          {"material": "opaque", "lighting": 0.82, "correct": true},
+          {"material": "opaque", "lighting": 0.76, "correct": true},
+          {"material": "transparent", "lighting": 0.20, "correct": false}
+        ]
+      }
+    }
+  },
+  {
+    "name": "Opaque apple near-tie — agent abstains",
+    "context": {"material": "opaque", "lighting": 0.60},
+    "sensors": {
+      "force": {
+        "stream": [0.69, 0.71, 0.70, 0.72, 0.68],
+        "history": [
+          {"material": "opaque", "lighting": 0.62, "correct": true},
+          {"material": "opaque", "lighting": 0.58, "correct": true},
+          {"material": "opaque", "lighting": 0.66, "correct": false},
+          {"material": "opaque", "lighting": 0.55, "correct": true}
+        ]
+      },
+      "vision": {
+        "stream": [0.31, 0.29, 0.30, 0.28, 0.32],
+        "history": [
+          {"material": "opaque", "lighting": 0.61, "correct": true},
+          {"material": "opaque", "lighting": 0.57, "correct": true},
+          {"material": "opaque", "lighting": 0.65, "correct": false},
+          {"material": "opaque", "lighting": 0.54, "correct": true}
+        ]
+      }
+    }
+  }
+]

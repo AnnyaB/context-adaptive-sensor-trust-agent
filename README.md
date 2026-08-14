@@ -1,0 +1,313 @@
+# Context-Adaptive Sensor Trust Agent
+
+A compact embodied decision agent for **reconciling conflicting force and vision sensor readings before a household robot commits to a lift**. I model source reliability as a function of the observed context, recent verified history, confidence, and stream stability, then execute the resulting **LIFT / NO_LIFT** decision in a physics-based Webots apartment.
+
+The project addresses one question:
+
+> **When two sensors contradict each other, which source should the robot trust in this context, and why?**
+
+
+<table>
+<tr>
+<td width="33%"><img src="./assets/scenario_1_force_lift.png" alt="Scenario 1 force wins and lifts the transparent storage box"></td>
+<td width="33%"><img src="./assets/scenario_2_vision_no_lift.png" alt="Scenario 2 vision wins and refuses the ceramic jar"></td>
+<td width="33%"><img src="./assets/scenario_3_abstain_no_lift.png" alt="Scenario 3 near tie causes abstention for the apple"></td>
+</tr>
+<tr>
+<td><b>1. Force wins → LIFT</b><br>Transparent box is physically transferred into the green bin.</td>
+<td><b>2. Vision wins → NO_LIFT</b><br>Ceramic jar remains untouched under a collision-free refusal.</td>
+<td><b>3. Near tie → ABSTAIN</b><br>Apple remains untouched when source trust is unresolved.</td>
+</tr>
+</table>
+
+## Overview
+
+The agent executes an explicit multi-step control loop:
+
+```text
+OBSERVE CONTEXT
+      ↓
+QUERY FORCE ──→ ASSESS FORCE
+      ↓
+QUERY VISION ─→ ASSESS VISION
+      ↓
+DETECT DISAGREEMENT
+      ↓
+CONTEXT-CONDITIONED TRUST
+      ↓
+SELECT FORCE / VISION / ABSTAIN
+      ↓
+ACTION TRUST GATE
+      ↓
+LIFT / NO_LIFT
+      ↓
+WRITTEN JUSTIFICATION
+      ↓
+PHYSICAL EXECUTION
+```
+
+The force and vision streams are independent deterministic replay adapters defined in `scenarios.json`. The adapter boundary is isolated in `query_sensor()`, so hardware, ROS, RPC, or learned-estimator sources can replace the replay streams while preserving the arbitration policy.
+
+## Task
+
+A household robot receives two independent estimates of whether an object is safe to lift. The estimates can conflict because each sensor fails under different conditions:
+
+- vision quality changes with **lighting** and **material appearance**;
+- force estimates degrade under **sensor noise** and unstable recent behavior;
+- recent verified outcomes provide evidence about which modality has been reliable in similar contexts.
+
+I resolve the conflict explicitly rather than collapsing the two streams into a single average. Every decision records:
+
+- both sensor predictions;
+- confidence and stream noise;
+- context-conditioned recent reliability;
+- final trust scores;
+- selected source or abstention;
+- trust margin and action gate;
+- written justification.
+
+## Method
+
+For sensor \(i\), the agent computes:
+
+```text
+p_safe_i     = mean(stream_i)
+confidence_i = 2 * |p_safe_i - 0.5|
+noise_i      = population_std(stream_i)
+stability_i  = exp(-4 * noise_i)
+history_i    = context-weighted Beta posterior mean of verified correctness
+trust_i      = history_i * (0.5 + 0.5 * confidence_i) * stability_i
+```
+
+### Context-conditioned reliability
+
+Verified historical observations are weighted by:
+
+- **material similarity** — same-material evidence receives the highest weight;
+- **lighting similarity** — reliability evidence decays with lighting mismatch;
+- **recency** — older evidence contributes less than recent evidence.
+
+A Beta(1, 1) prior regularizes sparse history toward neutral reliability. Historical labels are separated from the current decision; current ground truth is excluded from arbitration.
+
+### Arbitration and action gate
+
+For conflicting predictions:
+
+1. compute trust for force and vision;
+2. select the higher-trust source when the margin is at least `0.08`;
+3. abstain when the trust margin is smaller;
+4. permit `LIFT` only when the selected source predicts SAFE and selected trust is at least `0.55`.
+
+This separates **epistemic arbitration** from **physical action gating**.
+
+## Results
+
+| Scenario | Context | Force trust | Vision trust | Resolution | Robot action | Physical result |
+|---|---|---:|---:|---|---|---|
+| **1 — transparent storage box** | dim light, stable force evidence | **0.674** | 0.121 | **force wins** | **LIFT** | grasp maintained through transfer; `placed_in_bin=True` |
+| **2 — opaque ceramic jar** | bright light, noisy force stream | 0.134 | **0.680** | **vision wins** | **NO_LIFT** | clearance preserved; `contact_detected=False` |
+| **3 — apple near-tie** | nearly equal contextual reliability | 0.444 | 0.441 | **abstain** | **NO_LIFT** | clearance preserved; `contact_detected=False` |
+
+The first two scenarios use conflicting SAFE/UNSAFE sensor predictions but choose **different winning sources and different robot actions**. The third scenario exercises the uncertainty boundary: a `0.003` trust margin triggers abstention rather than an arbitrary source preference.
+
+## Physical Webots Demonstration
+
+I execute the decisions inside Cyberbotics Webots R2025a using the official `complete_apartment.wbt` household environment. The task station contains a four-DOF manipulator, analytical Cartesian inverse kinematics, joint-position feedback, a physical `VacuumGripper`, three household objects, and a collision-enabled destination bin.
+
+### Scenario 1 — force wins → LIFT
+
+<p align="center">
+  <img src="./assets/scenario_1_force_lift.png" width="82%" alt="Scenario 1 force wins and the storage box is transferred into the green bin">
+</p>
+
+The transparent storage box is evaluated under dim lighting. Force predicts SAFE while vision predicts UNSAFE. Context-matched history and stream stability give force the higher trust score (`0.674` vs `0.121`). The robot commits to **LIFT**, acquires the object with the physical vacuum gripper, verifies grasp presence through every transfer waypoint, lowers the object into the green bin, releases it, and verifies the final position with `placed_in_bin=True`.
+
+### Scenario 2 — vision wins → NO_LIFT
+
+<p align="center">
+  <img src="./assets/scenario_2_vision_no_lift.png" width="82%" alt="Scenario 2 vision wins and the ceramic jar remains untouched">
+</p>
+
+The opaque ceramic jar is evaluated under bright lighting with a noisy force stream. Vision receives the stronger contextual reliability score (`0.680` vs `0.134`) and predicts UNSAFE. The robot executes a **NO_LIFT** inspection pose with the gripper off. The controller verifies `no_lift_clearance_ok=True`, `contact_detected=False`, and `grasp_presence=False`; the jar remains on the table.
+
+### Scenario 3 — near tie → ABSTAIN / NO_LIFT
+
+<p align="center">
+  <img src="./assets/scenario_3_abstain_no_lift.png" width="82%" alt="Scenario 3 near-tie arbitration causes abstention and leaves the apple untouched">
+</p>
+
+The apple produces a near-tie between force and vision (`0.444` vs `0.441`). The `0.003` margin is below the discrimination threshold, so the agent **abstains**. The physical controller keeps the gripper off, maintains inspection clearance, verifies zero contact, and returns **NO_LIFT**.
+
+## Inspectable Decision Trace
+
+Run any scenario with the full reasoning trace:
+
+```bash
+python3 agent.py --scenario 1 --trace
+python3 agent.py --scenario 2 --trace
+python3 agent.py --scenario 3 --trace
+```
+
+Example structure:
+
+```text
+OBSERVE context material=... lighting=...
+QUERY force sensor
+FORCE p_safe=... confidence=... noise=... stability=... context_history=... trust=...
+QUERY vision sensor
+VISION p_safe=... confidence=... noise=... stability=... context_history=... trust=...
+DETECT disagreement=true
+ARBITRATE selected_source=... margin=...
+GATE ... action=...
+ACT ...
+JUSTIFY ...
+```
+
+## Quick Start
+
+Python 3.9+ is sufficient for the core agent. The decision path uses the Python standard library only.
+
+```bash
+python3 -m unittest -v
+python3 agent.py --scenario 1 --trace
+python3 agent.py --scenario 2 --trace
+python3 agent.py --scenario 3 --trace
+python3 agent.py --json > decisions.json
+python3 agent.py --html report.html
+```
+
+`--json` emits machine-readable decision records. `--html` produces a self-contained local report.
+
+## Webots Execution
+
+The macOS launcher uses the full Cyberbotics R2025a application bundle and derives the task world from the installed official complete-apartment sample.
+
+```bash
+bash webots/run_demo_macos.sh 1   # force wins -> physical pick-and-place
+bash webots/run_demo_macos.sh 2   # vision wins -> collision-free NO_LIFT
+bash webots/run_demo_macos.sh 3   # near tie -> abstain -> collision-free NO_LIFT
+bash webots/run_demo_macos.sh     # replay all scenarios
+```
+
+Scenario 1 reports a successful physical chain only after the grasp survives every transfer stage and the object is verified inside the destination bin:
+
+```text
+grasp_presence=True action=LIFT
+grasp_check phase='vertical lift' present=True
+grasp_check phase='transfer 1/3' present=True
+grasp_check phase='transfer 2/3' present=True
+grasp_check phase='transfer 3/3' present=True
+grasp_check phase='lower into bin' present=True
+placed_in_bin=True target_position=(...)
+```
+
+The refusal branches verify physical clearance:
+
+```text
+no_lift_clearance_ok=True contact_detected=False
+grasp_presence=False action=NO_LIFT
+```
+
+## Verification
+
+```bash
+python3 -m unittest -v
+```
+
+The repository contains **23 semantic and integration tests** covering:
+
+- different source winners and actions in the required conflict cases;
+- source-name symmetry;
+- context-only counterfactual winner flips;
+- noise monotonicity;
+- near-tie abstention;
+- SAFE agreement through the action gate;
+- invalid and non-finite sensor inputs;
+- valid HTML generation;
+- shared `agent.py` reuse inside Webots;
+- analytical IK / forward-kinematics round trips;
+- measured `PositionSensor` convergence;
+- physical countertop and bin collision geometry;
+- grasp-required lift execution;
+- grasp continuity during transfer;
+- collision-free NO_LIFT inspection;
+- final bin-placement verification.
+
+## Computational Profile
+
+```text
+time:                O(force_samples + vision_samples + force_history + vision_history)
+memory:              O(n) transient sensor/history storage
+network calls:       0
+model inference:     0
+third-party Python:  0 runtime packages
+```
+
+The explicit arithmetic keeps the decision path fast, reproducible, and fully inspectable.
+
+## Repository Structure
+
+```text
+agent.py                                           context-adaptive arbitration kernel
+scenarios.json                                     force/vision streams + contextual evidence
+test_agent.py                                      23 semantic and integration tests
+manipulator_kinematics.py                          analytical IK/FK for physical execution
+view_math.py                                       Webots recording-view geometry
+CITATION.cff                                       machine-readable software citation
+COPYRIGHT.md                                      authorship and rights notice
+THIRD_PARTY_NOTICES.md                             Webots attribution and license boundaries
+assets/
+  scenario_1_force_lift.png                        force wins -> physical lift result
+  scenario_2_vision_no_lift.png                    vision wins -> no-contact refusal
+  scenario_3_abstain_no_lift.png                   near tie -> abstention
+webots/
+  build_complete_apartment.py                      derives the household task world
+  run_demo_macos.sh                                macOS Webots launcher
+  controllers/sensor_trust_demo/
+    sensor_trust_demo.py                           shared-kernel physical controller
+```
+
+## Research Context
+
+The design follows the multimodal manipulation principle that sensor value depends on interaction conditions and reliability rather than a permanent modality hierarchy.
+
+- **Wei et al., CoRL 2025 — SafeDiff: Ensuring Force Safety in Vision-Guided Robotic Manipulation via Implicit Tactile Calibration.** [OpenReview](https://openreview.net/forum?id=yeuA6M8JIX)
+- **Hao et al., CoRL 2025 — Force-Modulated Visual Policy for Robot-Assisted Dressing with Arm Motions.** [OpenReview](https://openreview.net/forum?id=1HW2UhshIT)
+- **Saxena, Sharma, and Kroemer, CoRL 2023 — Multi-Resolution Sensing for Real-Time Control with Vision-Language Models.** [OpenReview](https://openreview.net/forum?id=WuBv9-IGDUA)
+
+## Next Step
+
+With real robot logs, I would estimate the context-conditioned reliability model from observed sensor correctness, calibrate the trust scores, and evaluate source-selection accuracy, false-safe-lift rate, expected calibration error, degradation robustness, and end-to-end latency. I would then add timestamp-aware stale-sensor detection and hardware-specific sensor adapters while preserving the same arbitration, trace, gate, and physical-execution interfaces.
+
+## Author
+
+**Riya Basak**  
+GitHub: [@AnnyaB](https://github.com/AnnyaB)
+
+## Citation
+
+If you reference this implementation, reproduce the evaluation, or build on the context-adaptive arbitration method, please cite the repository:
+
+> Basak, R. (2026) *Context-Adaptive Sensor Trust Agent*. Software repository. Available at: https://github.com/AnnyaB/context-adaptive-sensor-trust-agent
+
+```bibtex
+@software{basak2026contextadaptivesensortrust,
+  author  = {Basak, Riya},
+  title   = {Context-Adaptive Sensor Trust Agent},
+  year    = {2026},
+  version = {1.0.0},
+  url     = {https://github.com/AnnyaB/context-adaptive-sensor-trust-agent}
+}
+```
+
+A machine-readable [`CITATION.cff`](./CITATION.cff) is included at the repository root so GitHub can expose **Cite this repository** directly.
+
+## Source Availability and Rights
+
+Copyright © 2026 Riya Basak. All rights reserved. No open-source license is granted for the original source code in this repository. See [`COPYRIGHT.md`](./COPYRIGHT.md).
+
+The Webots execution layer derives its runtime world from the Cyberbotics Webots R2025a `complete_apartment.wbt` installation and references Cyberbotics simulation assets. Third-party components remain governed by their original terms; see [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+
+## Contact
+
+For implementation questions, reproducibility issues, research discussion, or reuse permissions, please open an issue in this repository or contact me through [GitHub](https://github.com/AnnyaB).
