@@ -1,11 +1,32 @@
 # Context-Adaptive Sensor Trust Agent
 
+<p align="center">
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+"></a>
+  <a href="#physical-webots-demonstration"><img src="https://img.shields.io/badge/Webots-R2025a-263238" alt="Webots R2025a"></a>
+  <a href="#verification"><img src="https://img.shields.io/badge/tests-23%2F23%20passing-2ea44f" alt="23/23 tests passing"></a>
+  <a href="#computational-profile"><img src="https://img.shields.io/badge/core%20runtime-stdlib%20only-2ea44f" alt="Standard-library core"></a>
+  <a href="https://github.com/AnnyaB/context-adaptive-sensor-trust-agent/tree/v1.0.0-lec-ai"><img src="https://img.shields.io/badge/release-v1.0.0--lec--ai-0969da" alt="v1.0.0-lec-ai"></a>
+  <a href="#citation"><img src="https://img.shields.io/badge/citation-CFF-8a2be2" alt="Citation CFF"></a>
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#task">Task</a> ·
+  <a href="#method">Method</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#physical-webots-demonstration">Webots Demo</a> ·
+  <a href="#inspectable-decision-trace">Decision Trace</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#research-context">Research Context</a> ·
+  <a href="#citation">Citation</a>
+</p>
+
 A compact embodied decision agent for **reconciling conflicting force and vision sensor readings before a household robot commits to a lift**. I model source reliability as a function of the observed context, recent verified history, confidence, and stream stability, then execute the resulting **LIFT / NO_LIFT** decision in a physics-based Webots apartment.
 
 The project addresses one question:
 
 > **When two sensors contradict each other, which source should the robot trust in this context, and why?**
-
 
 <table>
 <tr>
@@ -47,6 +68,8 @@ PHYSICAL EXECUTION
 ```
 
 The force and vision streams are independent deterministic replay adapters defined in `scenarios.json`. The adapter boundary is isolated in `query_sensor()`, so hardware, ROS, RPC, or learned-estimator sources can replace the replay streams while preserving the arbitration policy.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Task
 
@@ -100,6 +123,8 @@ For conflicting predictions:
 
 This separates **epistemic arbitration** from **physical action gating**.
 
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
+
 ## Results
 
 | Scenario | Context | Force trust | Vision trust | Resolution | Robot action | Physical result |
@@ -109,6 +134,8 @@ This separates **epistemic arbitration** from **physical action gating**.
 | **3 — apple near-tie** | nearly equal contextual reliability | 0.444 | 0.441 | **abstain** | **NO_LIFT** | clearance preserved; `contact_detected=False` |
 
 The first two scenarios use conflicting SAFE/UNSAFE sensor predictions but choose **different winning sources and different robot actions**. The third scenario exercises the uncertainty boundary: a `0.003` trust margin triggers abstention rather than an arbitrary source preference.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Physical Webots Demonstration
 
@@ -137,6 +164,8 @@ The opaque ceramic jar is evaluated under bright lighting with a noisy force str
 </p>
 
 The apple produces a near-tie between force and vision (`0.444` vs `0.441`). The `0.003` margin is below the discrimination threshold, so the agent **abstains**. The physical controller keeps the gripper off, maintains inspection clearance, verifies zero contact, and returns **NO_LIFT**.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Inspectable Decision Trace
 
@@ -177,6 +206,8 @@ python3 agent.py --html report.html
 ```
 
 `--json` emits machine-readable decision records. `--html` produces a self-contained local report.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Webots Execution
 
@@ -233,6 +264,8 @@ The repository contains **23 semantic and integration tests** covering:
 - collision-free NO_LIFT inspection;
 - final bin-placement verification.
 
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
+
 ## Computational Profile
 
 ```text
@@ -275,6 +308,8 @@ The design follows the multimodal manipulation principle that sensor value depen
 - **Hao et al., CoRL 2025 — Force-Modulated Visual Policy for Robot-Assisted Dressing with Arm Motions.** [OpenReview](https://openreview.net/forum?id=1HW2UhshIT)
 - **Saxena, Sharma, and Kroemer, CoRL 2023 — Multi-Resolution Sensing for Real-Time Control with Vision-Language Models.** [OpenReview](https://openreview.net/forum?id=WuBv9-IGDUA)
 
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
+
 ## Next Step
 
 With real robot logs, I would estimate the context-conditioned reliability model from observed sensor correctness, calibrate the trust scores, and evaluate source-selection accuracy, false-safe-lift rate, expected calibration error, degradation robustness, and end-to-end latency. I would then add timestamp-aware stale-sensor detection and hardware-specific sensor adapters while preserving the same arbitration, trace, gate, and physical-execution interfaces.
@@ -311,3 +346,5 @@ The Webots execution layer derives its runtime world from the Cyberbotics Webots
 ## Contact
 
 For implementation questions, reproducibility issues, research discussion, or reuse permissions, please open an issue in this repository or contact me through [GitHub](https://github.com/AnnyaB).
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
