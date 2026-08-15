@@ -36,7 +36,9 @@ The project addresses one question:
   <strong>Complete three-scenario physical execution in Webots</strong>
 </p>
 
-https://github.com/user-attachments/assets/9dfa811e-af4f-455f-9829-219deddf9bd6
+<div align="center">
+  <video src="https://github.com/user-attachments/assets/9dfa811e-af4f-455f-9829-219deddf9bd6" width="820" controls poster="./assets/scenario_1_force_lift.png"></video>
+</div>
 
 <p align="center">
   <sub>
@@ -46,6 +48,10 @@ https://github.com/user-attachments/assets/9dfa811e-af4f-455f-9829-219deddf9bd6
     &nbsp; · &nbsp;
     <b>Scenario 3 — Near tie → ABSTAIN / NO_LIFT</b>
   </sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/9dfa811e-af4f-455f-9829-219deddf9bd6"><strong>Open the demonstration directly ↗</strong></a>
 </p>
 
 The demonstration executes the complete arbitration spectrum sequentially. In Scenario 1, contextual evidence favors force and the robot completes a verified physical pick-and-place. In Scenario 2, reliability shifts to vision and the robot executes a collision-free `NO_LIFT`. In Scenario 3, the trust margin is too small to justify either source, so the agent abstains and preserves physical clearance.
@@ -89,6 +95,11 @@ LIFT / NO_LIFT
 WRITTEN JUSTIFICATION
       ↓
 PHYSICAL EXECUTION
+```
+
+The same decision kernel drives the CLI trace, structured outputs, tests, and Webots controller, keeping arbitration behavior consistent across interfaces.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Task
 
@@ -107,6 +118,8 @@ I resolve the conflict explicitly rather than collapsing the two streams into a 
 - selected source or abstention;
 - trust margin and action gate;
 - written justification.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Method
 
@@ -232,6 +245,16 @@ python3 agent.py --html report.html
 
 The macOS launcher uses the full Cyberbotics R2025a application bundle and derives the task world from the installed official complete-apartment sample.
 
+### One-command three-scenario replay
+
+```bash
+bash webots/run_demo_macos.sh 1,2,3
+```
+
+This executes the complete decision spectrum sequentially: **force-selected LIFT**, **vision-selected NO_LIFT**, and **near-tie abstention**.
+
+Run individual scenarios when inspecting one branch in isolation:
+
 ```bash
 bash webots/run_demo_macos.sh 1   # force wins -> physical pick-and-place
 bash webots/run_demo_macos.sh 2   # vision wins -> collision-free NO_LIFT
@@ -257,6 +280,8 @@ The refusal branches verify physical clearance:
 no_lift_clearance_ok=True contact_detected=False
 grasp_presence=False action=NO_LIFT
 ```
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Verification
 
@@ -297,6 +322,8 @@ third-party Python:  0 runtime packages
 
 The explicit arithmetic keeps the decision path fast, reproducible, and fully inspectable.
 
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
+
 ## Repository Structure
 
 ```text
@@ -306,8 +333,9 @@ test_agent.py                                      23 semantic and integration t
 manipulator_kinematics.py                          analytical IK/FK for physical execution
 view_math.py                                       Webots recording-view geometry
 CITATION.cff                                       machine-readable software citation
-COPYRIGHT.md                                      authorship and rights notice
+COPYRIGHT.md                                       authorship and rights notice
 THIRD_PARTY_NOTICES.md                             Webots attribution and license boundaries
+scenes.mp4                                         recorded three-scenario Webots demonstration
 assets/
   scenario_1_force_lift.png                        force wins -> physical lift result
   scenario_2_vision_no_lift.png                    vision wins -> no-contact refusal
@@ -318,6 +346,8 @@ webots/
   controllers/sensor_trust_demo/
     sensor_trust_demo.py                           shared-kernel physical controller
 ```
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Research Context
 
@@ -353,6 +383,10 @@ If you reference this implementation, reproduce the evaluation, or build on the 
   url     = {https://github.com/AnnyaB/context-adaptive-sensor-trust-agent}
 }
 ```
+
+A machine-readable [`CITATION.cff`](./CITATION.cff) is included at the repository root so GitHub can expose **Cite this repository** directly.
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Source Availability and Rights
 
