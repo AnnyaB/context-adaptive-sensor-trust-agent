@@ -6,6 +6,7 @@
   <a href="#verification"><img src="https://img.shields.io/badge/tests-23%2F23%20passing-2ea44f" alt="23/23 tests passing"></a>
   <a href="#computational-profile"><img src="https://img.shields.io/badge/core%20runtime-stdlib%20only-2ea44f" alt="Standard-library core"></a>
   <a href="https://github.com/AnnyaB/context-adaptive-sensor-trust-agent/tree/v1.0.0-lec-ai"><img src="https://img.shields.io/badge/release-v1.0.0--lec--ai-0969da" alt="v1.0.0-lec-ai"></a>
+  <a href="#video-demonstration"><img src="https://img.shields.io/badge/demo-3%20Webots%20scenes-d73a49" alt="Three-scene Webots demo"></a>
   <a href="#citation"><img src="https://img.shields.io/badge/citation-CFF-8a2be2" alt="Citation CFF"></a>
 </p>
 
@@ -14,6 +15,7 @@
   <a href="#task">Task</a> ·
   <a href="#method">Method</a> ·
   <a href="#results">Results</a> ·
+  <a href="#video-demonstration">Video Demo</a> ·
   <a href="#physical-webots-demonstration">Webots Demo</a> ·
   <a href="#inspectable-decision-trace">Decision Trace</a> ·
   <a href="#quick-start">Quick Start</a> ·
@@ -28,6 +30,26 @@ The project addresses one question:
 
 > **When two sensors contradict each other, which source should the robot trust in this context, and why?**
 
+## Video Demonstration
+
+<p align="center">
+  <strong>Complete three-scenario physical execution in Webots</strong>
+</p>
+
+https://github.com/user-attachments/assets/9dfa811e-af4f-455f-9829-219deddf9bd6
+
+<p align="center">
+  <sub>
+    <b>Scenario 1 — Force → LIFT</b>
+    &nbsp; · &nbsp;
+    <b>Scenario 2 — Vision → NO_LIFT</b>
+    &nbsp; · &nbsp;
+    <b>Scenario 3 — Near tie → ABSTAIN / NO_LIFT</b>
+  </sub>
+</p>
+
+The demonstration executes the complete arbitration spectrum sequentially. In Scenario 1, contextual evidence favors force and the robot completes a verified physical pick-and-place. In Scenario 2, reliability shifts to vision and the robot executes a collision-free `NO_LIFT`. In Scenario 3, the trust margin is too small to justify either source, so the agent abstains and preserves physical clearance.
+
 <table>
 <tr>
 <td width="33%"><img src="./assets/scenario_1_force_lift.png" alt="Scenario 1 force wins and lifts the transparent storage box"></td>
@@ -40,6 +62,8 @@ The project addresses one question:
 <td><b>3. Near tie → ABSTAIN</b><br>Apple remains untouched when source trust is unresolved.</td>
 </tr>
 </table>
+
+<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Overview
 
@@ -65,11 +89,6 @@ LIFT / NO_LIFT
 WRITTEN JUSTIFICATION
       ↓
 PHYSICAL EXECUTION
-```
-
-The force and vision streams are independent deterministic replay adapters defined in `scenarios.json`. The adapter boundary is isolated in `query_sensor()`, so hardware, ROS, RPC, or learned-estimator sources can replace the replay streams while preserving the arbitration policy.
-
-<p align="right"><a href="#context-adaptive-sensor-trust-agent">Back to top ↑</a></p>
 
 ## Task
 
@@ -334,8 +353,6 @@ If you reference this implementation, reproduce the evaluation, or build on the 
   url     = {https://github.com/AnnyaB/context-adaptive-sensor-trust-agent}
 }
 ```
-
-A machine-readable [`CITATION.cff`](./CITATION.cff) is included at the repository root so GitHub can expose **Cite this repository** directly.
 
 ## Source Availability and Rights
 
