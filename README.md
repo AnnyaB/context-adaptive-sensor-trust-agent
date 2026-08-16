@@ -335,7 +335,6 @@ view_math.py                                       Webots recording-view geometr
 CITATION.cff                                       machine-readable software citation
 COPYRIGHT.md                                       authorship and rights notice
 THIRD_PARTY_NOTICES.md                             Webots attribution and license boundaries
-scenes.mp4                                         recorded three-scenario Webots demonstration
 assets/
   scenario_1_force_lift.png                        force wins -> physical lift result
   scenario_2_vision_no_lift.png                    vision wins -> no-contact refusal
