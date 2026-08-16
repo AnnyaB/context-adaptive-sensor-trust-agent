@@ -33,7 +33,7 @@ The project addresses one question:
 ## Video Demonstration
 
 <p align="center">
-  <strong>Complete three-scenario physical execution in Webots</strong>
+  <strong>Three-scenario physical execution in Webots</strong>
 </p>
 
 <div align="center">
